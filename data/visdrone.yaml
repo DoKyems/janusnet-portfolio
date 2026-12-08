@@ -1,0 +1,5 @@
+# Run from the repository root. Set path to your absolute VisDrone directory.
+path: VisDrone
+train: VisDrone2019-DET-train/images
+val: VisDrone2019-DET-val/images
+names: [pedestrian, people, bicycle, car, van, truck, tricycle, awning-tricycle, bus, motor]
