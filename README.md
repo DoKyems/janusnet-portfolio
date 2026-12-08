@@ -1,44 +1,73 @@
 # JanusNet
 
-**Object detection robustness on drone video** · PyTorch · YOLO · FastSAM · OpenCV
+**How robust is object detection on drone footage?**
 
-JanusNet is a computer vision research project that evaluates how a YOLO object detector responds to input perturbations on aerial imagery. It compares detector performance on VisDrone validation images and visualizes how predictions change on the same moments in a video.
+Computer vision research project · PyTorch · YOLO · FastSAM · OpenCV · VisDrone
 
-## Project Work
+JanusNet examines how changes to aerial images affect a YOLO detector. Two kinds of evidence are used together. A validation experiment measures changes in detection quality, and a frame-aligned video demo makes predictions visible as bounding boxes and class labels.
 
-- Built a PyTorch evaluation pipeline using FastSAM masks and a YOLO detector.
-- Compared four conditions: clean, fabrication, vanishing, and the FastSAM-based combined condition. The evaluation tracked detection quality with mAP@0.50, precision, recall, and F1, alongside image similarity metrics.
-- Built an OpenCV video renderer that pairs predictions from the same source frame and overlays bounding boxes and class names. The local demo samples a 25 FPS source at 10 FPS and writes one synchronized side-by-side MP4.
+[Results](#validation-results) · [Run the demo](#run-the-demo) · [Tests and files](#tests-and-files)
 
-## Run the Baseline Demo
+## Project At a Glance
 
-The included renderer shows the original video on the left and YOLO boxes and class labels on the right. Use a video and a trusted local YOLO detection checkpoint.
+| | |
+| --- | --- |
+| **Research question** | How much does detection quality change across four input conditions on the same aerial validation set? |
+| **Research components** | FastSAM foreground/background separation, PyTorch generators, YOLO evaluation, and OpenCV video rendering |
+| **Main finding** | mAP@0.50 went from **45.39%** on clean images to **16.18%** in the combined condition in one local validation run |
+| **Runnable demo** | The source video and its YOLO detections play side by side in one MP4 |
+
+## Implementation
+
+### Robustness Evaluation
+
+I built an evaluation pipeline around a fixed YOLO checkpoint and the VisDrone validation split. The experiment compared clean images, a fabrication condition intended to induce extra detections, a vanishing condition intended to suppress existing detections, and a combined condition using regions identified by FastSAM. Each condition was evaluated with the same detector and ground-truth annotations. I tracked detection metrics alongside image similarity to see whether the two changed together.
+
+### Video Export
+
+The included demo samples frames from the source timeline, runs YOLO on each selected frame, and renders a matching pair. The untouched source goes on the left. The same frame with class labels and bounding boxes goes on the right. The labels sit under separate panel headers, and the script validates the encoded MP4 before replacing an existing output. The default sampling rate is 10 FPS.
+
+## Validation Results
+
+| Input condition | mAP@0.50 ↑ | Precision ↑ | Recall ↑ | F1 ↑ | SSIM ↑ |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Clean | **45.39%** | 56.30% | 43.38% | 49.01% | 1.0000 |
+| Fabrication | 32.64% | 41.25% | 28.83% | 33.94% | 0.9949 |
+| Vanishing | 24.94% | 36.17% | 28.51% | 31.91% | 0.9987 |
+| FastSAM combined | **16.18%** | 24.08% | 21.22% | 22.56% | 0.9901 |
+
+The combined condition had the largest mAP@0.50 drop at **29.21 percentage points**. Recall also fell by **22.17 percentage points**, so the detector recovered a smaller share of labeled objects in this run. SSIM remained **0.9901**, showing that high structural image similarity and a substantial detection drop can occur together. These observations are from a single run with one detector checkpoint and validation split.
+
+## Run the Demo
+
+Use a local video and a trusted local YOLO detection checkpoint. The demo was tested with Python 3.13 and the dependencies listed in [requirements.txt](requirements.txt).
 
 ```sh
 python -m pip install -r requirements.txt
 python visualize_detections.py input.mp4 --weights best.pt --output video_outputs/comparison.mp4 --fps 10
 ```
 
-The renderer uses the lower of the requested FPS and the source FPS. It exports a single silent MP4. Use `--device cpu` or `--device 0` to select a device and `--conf 0.35` to change the confidence threshold.
+| Option | Behavior |
+| --- | --- |
+| `--fps` | Output and sampling rate. Defaults to 10 FPS and is capped at the input FPS. |
+| `--conf` | Detection confidence threshold. Defaults to 0.25. |
+| `--device` | Pick an inference device, for example `cpu` or `0` for the first CUDA GPU. |
+| `--output` | Destination for the single, silent MP4. |
 
-## Validation Results
+The baseline demo was verified end to end with a 25 FPS, 16-second source. The exported video decoded as **160 frames at 10 FPS**, with a **3840 × 1122** canvas including panel headers. The robustness table above reports a separate local experiment whose perturbation pipeline is outside the scope of this demo.
 
-The values below are from one local VisDrone validation run. Detection metrics are shown as percentages. The baseline demo above does not reproduce the perturbation experiments.
+## Tests and Files
 
-| Condition | mAP@0.50 | Precision | Recall | F1 | SSIM |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| Clean | 45.39% | 56.30% | 43.38% | 49.01% | 1.0000 |
-| Fabrication | 32.64% | 41.25% | 28.83% | 33.94% | 0.9949 |
-| Vanishing | 24.94% | 36.17% | 28.51% | 31.91% | 0.9987 |
-| FastSAM combined | 16.18% | 24.08% | 21.22% | 22.56% | 0.9901 |
+```sh
+python -m unittest -v
+```
 
-In this run, mAP@0.50 was 29.21 percentage points lower in the combined condition than in the clean condition. The 16-second local video demo contains 160 sampled frames at 3840 x 1080. Rendering took approximately 39 seconds on an RTX 5060 Ti.
-
-## Repository Scope
+The tests generate a short synthetic input. They check panel alignment, frame count and playback rate, odd-height padding, overlay shape validation, and output preservation when inference fails midway through an export.
 
 | File | Purpose |
 | --- | --- |
-| [visualize_detections.py](visualize_detections.py) | Runnable baseline inference and video export |
+| [visualize_detections.py](visualize_detections.py) | CLI, YOLO inference, synchronized panels, and MP4 export |
+| [test_visualize_detections.py](test_visualize_detections.py) | Automated checks without model weights or a dataset |
 | [requirements.txt](requirements.txt) | Tested OpenCV, NumPy, and Ultralytics versions |
 
-The dataset, model checkpoints, input videos, generated outputs, and robustness experiment pipeline are kept locally.
+Datasets, model checkpoints, source clips, and generated videos are stored locally.

@@ -3,3 +3,4 @@
 !/README.md
 !/requirements.txt
 !/visualize_detections.py
+!/test_visualize_detections.py
