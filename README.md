@@ -1,4 +1,6 @@
-# JanusNet | Object Detection Robustness on Drone Video
+# JanusNet
+
+**Object detection robustness on drone video** · PyTorch · YOLO · FastSAM · OpenCV
 
 JanusNet is a computer vision research project that evaluates how a YOLO object detector responds to input perturbations on aerial imagery. It compares detector performance on VisDrone validation images and visualizes how predictions change on the same moments in a video.
 
@@ -8,9 +10,20 @@ JanusNet is a computer vision research project that evaluates how a YOLO object 
 - Compared four conditions: clean, fabrication, vanishing, and the FastSAM-based combined condition. The evaluation tracked detection quality with mAP@0.50, precision, recall, and F1, alongside image similarity metrics.
 - Built an OpenCV video renderer that pairs predictions from the same source frame and overlays bounding boxes and class names. The local demo samples a 25 FPS source at 10 FPS and writes one synchronized side-by-side MP4.
 
+## Run the Baseline Demo
+
+The included renderer shows the original video on the left and YOLO boxes and class labels on the right. Use a video and a trusted local YOLO detection checkpoint.
+
+```sh
+python -m pip install -r requirements.txt
+python visualize_detections.py input.mp4 --weights best.pt --output video_outputs/comparison.mp4 --fps 10
+```
+
+The renderer uses the lower of the requested FPS and the source FPS. It exports a single silent MP4. Use `--device cpu` or `--device 0` to select a device and `--conf 0.35` to change the confidence threshold.
+
 ## Validation Results
 
-The values below are from one local VisDrone validation run. Detection metrics are shown as percentages.
+The values below are from one local VisDrone validation run. Detection metrics are shown as percentages. The baseline demo above does not reproduce the perturbation experiments.
 
 | Condition | mAP@0.50 | Precision | Recall | F1 | SSIM |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -23,4 +36,9 @@ In this run, mAP@0.50 was 29.21 percentage points lower in the combined conditio
 
 ## Repository Scope
 
-This repository is a portfolio case study with aggregate results. The experiment code, dataset, model checkpoints, and video files are kept locally.
+| File | Purpose |
+| --- | --- |
+| [visualize_detections.py](visualize_detections.py) | Runnable baseline inference and video export |
+| [requirements.txt](requirements.txt) | Tested OpenCV, NumPy, and Ultralytics versions |
+
+The dataset, model checkpoints, input videos, generated outputs, and robustness experiment pipeline are kept locally.
