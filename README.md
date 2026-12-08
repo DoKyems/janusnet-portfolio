@@ -8,6 +8,32 @@ JanusNet examines how changes to aerial images affect a YOLO detector. Two kinds
 
 [Results](#validation-results) · [Run the demo](#run-the-demo) · [Tests and files](#tests-and-files)
 
+![JanusNet comparison at 8 seconds, with clean detections on the left and detections after the combined condition on the right](docs/comparison.jpg)
+
+**A frame from the local experiment at 00:08.** Both panels show predictions from the same detector at the same instant. The left panel shows the original input and the right shows the combined condition. The validation table below summarizes labeled images across the split.
+
+## Repository map
+
+| Directory | Contents and provenance |
+| --- | --- |
+| [data](data) | Project dataset loader, VisDrone annotation conversion, and ten-class YOLO dataset configuration |
+| [training](training) | Supervised YOLO baseline training entry point added for this repository |
+| [evaluation](evaluation/validation_metrics.csv) | Recorded metrics from the original four-condition validation run, including LPIPS, SSIM, PSNR and timing |
+| [docs](docs/comparison.jpg) | Still extracted from the original side-by-side video |
+| Root | Runnable baseline video renderer, tests, and dependencies |
+
+### Train a supervised detector
+
+Place the VisDrone train and validation splits under your dataset directory. Each split contains `annotations/` and `images/`. Run the converter once to produce YOLO labels. Edit `path` in `data/visdrone.yaml` to the absolute dataset directory, then run from the repository root with a trusted local detection checkpoint.
+
+```sh
+python -m pip install -r requirements.txt
+python data/preprocessing.py /path/to/VisDrone
+python training/train_detector.py --data data/visdrone.yaml --model detector.pt --epochs 50 --device 0
+```
+
+Training artifacts are written under `runs/baseline/`. This entry point trains a standard object detector. The original validation table used a fixed checkpoint and the local JanusNet experiment pipeline.
+
 ## Project At a Glance
 
 | | |

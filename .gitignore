@@ -4,3 +4,17 @@
 !/requirements.txt
 !/visualize_detections.py
 !/test_visualize_detections.py
+!/data/
+/data/*
+!/data/dataset.py
+!/data/preprocessing.py
+!/data/visdrone.yaml
+!/training/
+/training/*
+!/training/train_detector.py
+!/evaluation/
+/evaluation/*
+!/evaluation/validation_metrics.csv
+!/docs/
+/docs/*
+!/docs/comparison.jpg
